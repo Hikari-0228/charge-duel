@@ -210,7 +210,7 @@ class GameManagerTest {
         Message over = p1.lastOfType(MessageType.GAME_OVER);
         assertNotNull(over);
         assertEquals(0, over.winner);
-        assertEquals("擊倒對手", over.text);
+        assertEquals("HP 歸零", over.text);
     }
 
     @Test

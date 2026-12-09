@@ -42,10 +42,10 @@ public class ResolvingState extends GameState {
             return new GameOverState(GameOverState.DRAW, "雙方同時倒下");
         }
         if (!c0.isAlive()) {
-            return new GameOverState(1, "擊倒對手");
+            return new GameOverState(1, "HP 歸零");
         }
         if (!c1.isAlive()) {
-            return new GameOverState(0, "擊倒對手");
+            return new GameOverState(0, "HP 歸零");
         }
         if (game.getRound() >= GameManager.MAX_ROUNDS) {
             String reason = GameManager.MAX_ROUNDS + " 回合結束，比剩餘 HP";
