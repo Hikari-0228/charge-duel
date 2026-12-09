@@ -1,0 +1,53 @@
+package chargeduel.client.art;
+
+import chargeduel.battle.CharacterFactory;
+
+import java.awt.Color;
+
+/** 每個角色的配色（佔位圖和畫面點綴用）。 */
+public final class CharacterLook {
+
+    public final Color hair;
+    public final Color hairDark;
+    public final Color outfit;
+    public final Color outfitDark;
+    public final Color weapon;
+    public final Color weaponDark;
+
+    private CharacterLook(Color hair, Color hairDark, Color outfit, Color outfitDark,
+                          Color weapon, Color weaponDark) {
+        this.hair = hair;
+        this.hairDark = hairDark;
+        this.outfit = outfit;
+        this.outfitDark = outfitDark;
+        this.weapon = weapon;
+        this.weaponDark = weaponDark;
+    }
+
+    private static final CharacterLook HIZUKI = new CharacterLook(
+            new Color(220, 50, 60), new Color(150, 25, 40),
+            new Color(60, 50, 70), new Color(35, 30, 45),
+            new Color(200, 210, 225), new Color(120, 130, 150));
+    private static final CharacterLook YUKIRIN = new CharacterLook(
+            new Color(170, 205, 235), new Color(110, 145, 190),
+            new Color(215, 225, 240), new Color(140, 155, 185),
+            new Color(70, 110, 170), new Color(40, 65, 110));
+    private static final CharacterLook WAKABA = new CharacterLook(
+            new Color(90, 190, 90), new Color(50, 130, 60),
+            new Color(245, 240, 225), new Color(190, 180, 160),
+            new Color(150, 105, 60), new Color(100, 70, 40));
+
+    public static CharacterLook of(String characterId) {
+        if (CharacterFactory.YUKIRIN.equals(characterId)) {
+            return YUKIRIN;
+        } else if (CharacterFactory.WAKABA.equals(characterId)) {
+            return WAKABA;
+        }
+        return HIZUKI;
+    }
+
+    /** 代表色（選角格子邊框、HP 條名稱等）。 */
+    public static Color mainColor(String characterId) {
+        return of(characterId).hair;
+    }
+}
