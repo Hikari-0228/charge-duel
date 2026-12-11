@@ -25,15 +25,15 @@ public final class CharacterLook {
     }
 
     private static final CharacterLook HIZUKI = new CharacterLook(
-            new Color(220, 50, 60), new Color(150, 25, 40),
+            new Color(224, 72, 60), new Color(168, 44, 48),
             new Color(60, 50, 70), new Color(35, 30, 45),
             new Color(200, 210, 225), new Color(120, 130, 150));
     private static final CharacterLook YUKIRIN = new CharacterLook(
-            new Color(170, 205, 235), new Color(110, 145, 190),
+            new Color(143, 184, 232), new Color(90, 127, 184),
             new Color(215, 225, 240), new Color(140, 155, 185),
             new Color(70, 110, 170), new Color(40, 65, 110));
     private static final CharacterLook WAKABA = new CharacterLook(
-            new Color(90, 190, 90), new Color(50, 130, 60),
+            new Color(108, 196, 106), new Color(62, 138, 72),
             new Color(245, 240, 225), new Color(190, 180, 160),
             new Color(150, 105, 60), new Color(100, 70, 40));
 

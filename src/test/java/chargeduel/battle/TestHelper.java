@@ -4,15 +4,15 @@ package chargeduel.battle;
 class TestHelper {
 
     static Character hizuki() {
-        return new Character("緋月", 100, new LowHealthAttackSkill());
+        return new Character("炎丸", 100, new LowHealthAttackSkill());
     }
 
     static Character yukirin() {
-        return new Character("雪凜", 100, new LastStandSkill());
+        return new Character("雪丸", 100, new LastStandSkill());
     }
 
     static Character wakaba() {
-        return new Character("若葉", 100, new HealingBonusSkill());
+        return new Character("芽丸", 100, new HealingBonusSkill());
     }
 
     /** 沒有被動技能的普通角色，方便單純測公式。 */

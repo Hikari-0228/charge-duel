@@ -1,7 +1,7 @@
 package chargeduel.battle;
 
 /**
- * 劍姬「緋月」的被動：背水一戰。
+ * 劍士「炎丸」的被動：背水一戰。
  * 回合開始時 HP ≤ 最大 HP 的 50%，這回合攻擊力 ×1.3（無條件捨去）。
  */
 public class LowHealthAttackSkill extends PassiveSkill {

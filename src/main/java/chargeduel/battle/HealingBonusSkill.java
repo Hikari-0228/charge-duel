@@ -1,7 +1,7 @@
 package chargeduel.battle;
 
 /**
- * 花巫女「若葉」的被動：生命共鳴。
+ * 芽巫「芽丸」的被動：生命共鳴。
  * 選 Heal 時額外回復 4。
  */
 public class HealingBonusSkill extends PassiveSkill {

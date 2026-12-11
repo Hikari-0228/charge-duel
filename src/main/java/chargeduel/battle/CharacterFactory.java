@@ -24,11 +24,11 @@ public class CharacterFactory {
     public static Character create(String id) {
         switch (id) {
             case HIZUKI:
-                return new Character("緋月", MAX_HP, new LowHealthAttackSkill());
+                return new Character("炎丸", MAX_HP, new LowHealthAttackSkill());
             case YUKIRIN:
-                return new Character("雪凜", MAX_HP, new LastStandSkill());
+                return new Character("雪丸", MAX_HP, new LastStandSkill());
             case WAKABA:
-                return new Character("若葉", MAX_HP, new HealingBonusSkill());
+                return new Character("芽丸", MAX_HP, new HealingBonusSkill());
             default:
                 throw new IllegalArgumentException("沒有這個角色：" + id);
         }
@@ -47,12 +47,12 @@ public class CharacterFactory {
         return false;
     }
 
-    /** 含稱號的完整名稱，例如「劍姬 緋月」。 */
+    /** 含稱號的完整名稱，例如「劍士 炎丸」。 */
     public static String displayName(String id) {
         switch (id) {
-            case HIZUKI: return "劍姬 緋月";
-            case YUKIRIN: return "盾姬 雪凜";
-            case WAKABA: return "花巫女 若葉";
+            case HIZUKI: return "劍士 炎丸";
+            case YUKIRIN: return "盾衛 雪丸";
+            case WAKABA: return "芽巫 芽丸";
             default: return "?";
         }
     }
