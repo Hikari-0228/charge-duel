@@ -33,4 +33,4 @@ sprite sheet 一行一個動作，由上到下：
 
 （ID 沿用舊名字，只是程式內部用的代號，畫面上顯示的是名稱。）
 
-素材是用 Python 腳本 `critters.py` 產生的（放在專案共享資料夾 art/critters/），改腳本重跑就能更新全部圖檔。
+素材是用 Python 腳本 `tools/art/critters.py` 產生的（需要 Pillow）。改腳本後執行 `python3 tools/art/critters.py 輸出資料夾`，再把 portraits/、sprites/ 複製到這裡就能更新。
