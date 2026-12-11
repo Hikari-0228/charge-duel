@@ -41,7 +41,7 @@ public class CharacterSelectPanel extends JPanel implements GameModelListener {
     /** 3 個可選角色放在中間那一排的第 2~4 格。 */
     private static final int FIRST_AVAILABLE_SLOT = 5;
     /** 說明文字的寬度（像素），超過會自動換行。 */
-    private static final int INFO_WIDTH = 300;
+    private static final int INFO_WIDTH = 320;
 
     private final MainFrame frame;
     private final List<Slot> slots = new ArrayList<>();
@@ -53,6 +53,8 @@ public class CharacterSelectPanel extends JPanel implements GameModelListener {
     private final JButton confirmButton = UiStyle.button("確定", new Color(220, 70, 80));
 
     private String selectedId;
+    /** 每個角色下一次要說第幾句台詞。 */
+    private final java.util.Map<String, Integer> lineIndex = new java.util.HashMap<>();
 
     public CharacterSelectPanel(MainFrame frame, GameModel model) {
         this.frame = frame;
@@ -141,14 +143,41 @@ public class CharacterSelectPanel extends JPanel implements GameModelListener {
             nameLabel.setForeground(CharacterLook.mainColor(id));
             skillNameLabel.setText("【" + CharacterFactory.role(id) + "】被動：" + skill.getName());
             // 用 HTML 設定寬度，文字太長會自動換行
-            skillDescLabel.setText("<html><div style='width:" + INFO_WIDTH + "px;text-align:center'>"
-                    + skill.getDescription() + "</div></html>");
+            skillDescLabel.setText(wrap(skill.getDescription(), skillDescLabel));
             portrait.pop();
+
+            // 角色說話：每點一次換下一句
+            int n = lineIndex.getOrDefault(id, 0);
+            portrait.say(CharacterLines.get(id, n), CharacterLook.mainColor(id));
+            lineIndex.put(id, n + 1);
         }
         confirmButton.setEnabled(id != null);
         for (Slot slot : slots) {
             slot.onSelectionChanged();
         }
+    }
+
+    /**
+     * 中文句子沒有空白，Swing 的 HTML 不會自動換行，
+     * 所以這裡自己量字寬，超過 INFO_WIDTH 就插入 <br>。
+     */
+    private static String wrap(String text, JLabel label) {
+        java.awt.FontMetrics fm = label.getFontMetrics(label.getFont());
+        StringBuilder html = new StringBuilder("<html><center>");
+        StringBuilder line = new StringBuilder();
+        for (char ch : text.toCharArray()) {
+            if (fm.stringWidth(line.toString() + ch) > INFO_WIDTH) {
+                html.append(escape(line.toString())).append("<br>");
+                line.setLength(0);
+            }
+            line.append(ch);
+        }
+        html.append(escape(line.toString())).append("</center></html>");
+        return html.toString();
+    }
+
+    private static String escape(String s) {
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     private void confirm() {

@@ -35,6 +35,14 @@ public class PortraitView extends JComponent {
     private long popStart = -1;
     private final Timer popTimer;
 
+    // ===== 對話框 =====
+    private static final int CHAR_MS = 45;          // 打字速度：每個字幾毫秒
+    private static final int SPEECH_STAY_MS = 2500; // 打完字後停留多久
+    private String speech;
+    private Color speechColor = Color.WHITE;
+    private long speechStart = -1;
+    private final Timer speechTimer;
+
     public PortraitView() {
         setPreferredSize(new Dimension(256, 512));
         // Swing Timer 在畫面執行緒上觸發，可以直接 repaint
@@ -50,6 +58,20 @@ public class PortraitView extends JComponent {
                 popStart = -1;
             }
         });
+        speechTimer = new Timer(40, e -> {
+            repaint();
+            if (speech == null) {
+                ((Timer) e.getSource()).stop();
+            }
+        });
+    }
+
+    /** 角色頭上跳出對話框，一個字一個字打出來。 */
+    public void say(String text, Color color) {
+        speech = text;
+        speechColor = color;
+        speechStart = System.currentTimeMillis();
+        speechTimer.restart();
     }
 
     /** 播放一次「彈跳 + 閃光」，選角時點角色用。 */
@@ -122,6 +144,67 @@ public class PortraitView extends JComponent {
             fg.fillRect(0, 0, srcW, srcH);
             fg.dispose();
             g.drawImage(flash, x, y, w, h, null);
+        }
+        drawSpeech(g);
+    }
+
+    /** 畫對話框：圓角白框 + 下方小尖角，文字依時間逐字出現。 */
+    private void drawSpeech(Graphics2D g) {
+        if (speech == null) {
+            return;
+        }
+        long age = System.currentTimeMillis() - speechStart;
+        int shown = (int) Math.min(speech.length(), age / CHAR_MS);
+        long doneAt = (long) speech.length() * CHAR_MS;
+        if (age > doneAt + SPEECH_STAY_MS) {
+            speech = null;
+            return;
+        }
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        java.awt.Font font = new java.awt.Font(java.awt.Font.DIALOG, java.awt.Font.BOLD, 20);
+        g.setFont(font);
+        java.awt.FontMetrics fm = g.getFontMetrics();
+
+        // 依元件寬度把整句切成幾行（先用整句算框的大小，打字時框不會一直變）
+        int maxW = getWidth() - 40;
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        for (char ch : speech.toCharArray()) {
+            if (fm.stringWidth(cur.toString() + ch) > maxW) {
+                lines.add(cur.toString());
+                cur.setLength(0);
+            }
+            cur.append(ch);
+        }
+        lines.add(cur.toString());
+
+        int lineH = fm.getHeight();
+        int boxW = 0;
+        for (String l : lines) {
+            boxW = Math.max(boxW, fm.stringWidth(l));
+        }
+        boxW += 28;
+        int boxH = lineH * lines.size() + 18;
+        int bx = (getWidth() - boxW) / 2;
+        int by = 6;
+
+        g.setColor(new Color(255, 255, 255, 235));
+        g.fillRoundRect(bx, by, boxW, boxH, 18, 18);
+        g.fillPolygon(new int[] { getWidth() / 2 - 10, getWidth() / 2 + 10, getWidth() / 2 },
+                new int[] { by + boxH - 1, by + boxH - 1, by + boxH + 14 }, 3);
+        g.setColor(speechColor);
+        g.setStroke(new java.awt.BasicStroke(3));
+        g.drawRoundRect(bx, by, boxW, boxH, 18, 18);
+
+        g.setColor(new Color(30, 25, 40));
+        int remaining = shown;
+        int ty = by + 9 + fm.getAscent();
+        for (String l : lines) {
+            String part = l.substring(0, Math.min(l.length(), Math.max(0, remaining)));
+            g.drawString(part, bx + 14, ty);
+            remaining -= l.length();
+            ty += lineH;
         }
     }
 
