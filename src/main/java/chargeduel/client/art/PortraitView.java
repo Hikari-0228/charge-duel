@@ -2,6 +2,8 @@ package chargeduel.client.art;
 
 import javax.swing.JComponent;
 import javax.swing.Timer;
+import java.awt.AlphaComposite;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -28,6 +30,11 @@ public class PortraitView extends JComponent {
     private int frame = 0;
     private final Timer timer;
 
+    /** 點選時的「彈跳」效果：開始時間與長度。 */
+    private static final int POP_MS = 350;
+    private long popStart = -1;
+    private final Timer popTimer;
+
     public PortraitView() {
         setPreferredSize(new Dimension(256, 512));
         // Swing Timer 在畫面執行緒上觸發，可以直接 repaint
@@ -35,6 +42,20 @@ public class PortraitView extends JComponent {
             frame = (frame + 1) % frameCount;
             repaint();
         });
+        // 彈跳效果需要比較順，用 30ms 重畫，效果結束就停
+        popTimer = new Timer(30, e -> {
+            repaint();
+            if (System.currentTimeMillis() - popStart > POP_MS) {
+                ((Timer) e.getSource()).stop();
+                popStart = -1;
+            }
+        });
+    }
+
+    /** 播放一次「彈跳 + 閃光」，選角時點角色用。 */
+    public void pop() {
+        popStart = System.currentTimeMillis();
+        popTimer.restart();
     }
 
     /** 換角色；傳 null 代表不顯示。 */
@@ -78,11 +99,30 @@ public class PortraitView extends JComponent {
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                 RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         double scale = Math.min((double) getWidth() / srcW, (double) getHeight() / srcH);
+
+        // 彈跳：先放大到 1.12 倍再縮回來；同時白色閃光淡出
+        double t = (popStart < 0) ? 1 : Math.min(1.0, (System.currentTimeMillis() - popStart) / (double) POP_MS);
+        double bounce = 1 + 0.12 * Math.sin(Math.PI * t);
+        scale *= bounce * 0.92;  // 0.92：留一點空間給放大
+
         int w = (int) (srcW * scale);
         int h = (int) (srcH * scale);
         int x = (getWidth() - w) / 2;
-        int y = (getHeight() - h) / 2;
+        int y = getHeight() - h;  // 腳底對齊下緣
         g.drawImage(image, x, y, x + w, y + h, srcX, 0, srcX + srcW, srcH, null);
+
+        if (t < 1) {
+            // 閃光：只在角色本身的像素上疊白色
+            BufferedImage flash = new BufferedImage(srcW, srcH,
+                    BufferedImage.TYPE_INT_ARGB);
+            Graphics2D fg = flash.createGraphics();
+            fg.drawImage(image, 0, 0, srcW, srcH, srcX, 0, srcX + srcW, srcH, null);
+            fg.setComposite(AlphaComposite.SrcAtop);
+            fg.setColor(new Color(255, 255, 255, (int) (180 * (1 - t))));
+            fg.fillRect(0, 0, srcW, srcH);
+            fg.dispose();
+            g.drawImage(flash, x, y, w, h, null);
+        }
     }
 
     /** 元件從畫面移除時停掉計時器，避免背景一直跑。 */

@@ -9,8 +9,8 @@ import chargeduel.net.Message;
  * 每個狀態自己決定：要處理哪些訊息、時間到要做什麼、下一個狀態是誰。
  * 這樣就不用在 GameManager 裡寫一大串 if (state == ...) else if ...。
  *
- * 流程：Waiting → CharacterSelect → Charging → ActionSelection → Resolving
- *        → （回到 Charging 或）GameOver
+ * 流程：Waiting → CharacterSelect → RoundStart → Charging → ActionSelection → Resolving
+ *        → （回到 RoundStart 或）GameOver
  *
  * 三個方法都有「什麼都不做」的預設，子類別只覆寫需要的。
  */

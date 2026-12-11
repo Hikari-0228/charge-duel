@@ -64,6 +64,11 @@ public class SpriteAnimator {
         return anim;
     }
 
+    /** 不循環的動作是否已經播到最後一格。 */
+    public boolean isFinished() {
+        return !anim.loop && frame >= anim.frames - 1;
+    }
+
     /** 換下一格。不循環的動作播到最後一格就停住。 */
     public void tick() {
         if (frame < anim.frames - 1) {

@@ -62,8 +62,8 @@ chargeduel/
     ClientHandler            一位玩家的連線（一條讀取執行緒）
     PlayerConnection         GameManager 對玩家說話的介面（測試可換成假的）
     GameManager              一場對戰：保存狀態、計時器、轉交訊息給目前狀態
-    GameState + 6 個狀態      Waiting → CharacterSelect → Charging → ActionSelection
-                             → Resolving →（回到 Charging 或）GameOver
+    GameState + 7 個狀態      Waiting → CharacterSelect → RoundStart（3 秒倒數）→ Charging
+                             → ActionSelection → Resolving →（回到 RoundStart 或）GameOver
   client/
     ClientMain, MainFrame    視窗與 CardLayout 切換五個畫面
     ServerConnection         連線、背景讀取，收到訊息丟回 EDT
@@ -75,13 +75,15 @@ chargeduel/
 
 ## 一回合的資料流
 
-1. 伺服器 `ChargingState` 廣播 `PHASE_START(CHARGE)`，開始 5 秒計時。
+1. 伺服器 `RoundStartState` 廣播 `PHASE_START(COUNTDOWN)`，畫面正中央倒數 3、2、1；接著 `ChargingState` 廣播 `PHASE_START(CHARGE)`，開始 5 秒計時。
 2. 玩家按「蓄能！」→ Client 送 `CHARGE_CLICK` → 伺服器檢查每秒 15 下上限、EP +1 → 回 `EP_UPDATE` 給那位玩家。
 3. 時間到 → 伺服器鎖定 EP，換到 `ActionSelectionState`，廣播 `PHASE_START(ACTION)`。
 4. 玩家按行動 → `SUBMIT_ACTION`。雙方都選好或時間到（沒選的當 Defend）→ `ResolvingState`。
 5. `BattleSystem.resolve()` 算出 `RoundResult` → 兩個 `Character.applyResult()` 改 HP → 廣播 `ROUND_RESULT`。
 6. Client 的 `GameModel` 收到後通知 `BattlePanel`，播動畫、更新 HP 條。
 7. 3 秒後伺服器判斷勝負：結束就 `GAME_OVER`，否則回到第 1 步。
+
+畫面特效（入場滑入 + VS、正中央大字倒數、揭曉行動大字、受擊震動、飄字）都在 `ArenaPanel`，只負責表演伺服器送來的結果。
 
 ## 網路訊息
 
@@ -94,7 +96,7 @@ TCP，每行一筆 JSON，用 `BufferedReader.readLine()` 讀。
 | READY | C→S | 看完 VS 畫面 |
 | CHARGE_CLICK | C→S | 一次點擊 |
 | SUBMIT_ACTION | C→S | ATTACK / DEFEND / HEAL |
-| PHASE_START | S→C | 階段、回合、秒數 |
+| PHASE_START | S→C | 階段（SELECT / COUNTDOWN / CHARGE / ACTION）、回合、秒數 |
 | MATCH_START | S→C | 自己是幾號、雙方名字和角色 |
 | EP_UPDATE | S→C | 只給點擊者自己的 EP |
 | ROUND_RESULT | S→C | 雙方行動、EP、傷害、反彈、治療、新 HP、被動是否觸發 |

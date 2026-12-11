@@ -5,16 +5,22 @@ import chargeduel.battle.PassiveSkill;
 import chargeduel.client.art.CharacterLook;
 import chargeduel.client.art.PortraitView;
 import chargeduel.client.art.SpriteAnimator;
+import chargeduel.client.art.SpriteAnimator.Anim;
 import chargeduel.net.Message;
 
 import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
+import javax.swing.Timer;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
@@ -25,7 +31,8 @@ import java.util.List;
 
 /**
  * 選角畫面：4×3 共 12 格，只有 3 格可選，其餘顯示「?」。
- * 每個可選角色的格子底下寫名稱和被動效果；點選後右邊顯示立繪，按「確定」送出。
+ * 格子裡只放角色小人和名字；點選後右邊顯示會動的立繪，
+ * 被動技能說明放在立繪底下，按「確定」送出。
  */
 public class CharacterSelectPanel extends JPanel implements GameModelListener {
 
@@ -33,13 +40,16 @@ public class CharacterSelectPanel extends JPanel implements GameModelListener {
     private static final int ROWS = 3;
     /** 3 個可選角色放在中間那一排的第 2~4 格。 */
     private static final int FIRST_AVAILABLE_SLOT = 5;
+    /** 說明文字的寬度（像素），超過會自動換行。 */
+    private static final int INFO_WIDTH = 300;
 
     private final MainFrame frame;
     private final List<Slot> slots = new ArrayList<>();
     private final CountdownLabel countdown = new CountdownLabel();
     private final PortraitView portrait = new PortraitView();
-    private final JLabel nameLabel = UiStyle.label(" ", UiStyle.LARGE, UiStyle.TEXT);
-    private final JLabel skillLabel = UiStyle.label(" ", UiStyle.NORMAL, UiStyle.TEXT_DIM);
+    private final JLabel nameLabel = centered(UiStyle.font(Font.BOLD, 32), UiStyle.TEXT);
+    private final JLabel skillNameLabel = centered(UiStyle.font(Font.BOLD, 24), UiStyle.ACCENT);
+    private final JLabel skillDescLabel = centered(UiStyle.font(Font.BOLD, 20), UiStyle.TEXT);
     private final JButton confirmButton = UiStyle.button("確定", new Color(220, 70, 80));
 
     private String selectedId;
@@ -71,22 +81,41 @@ public class CharacterSelectPanel extends JPanel implements GameModelListener {
         }
         add(grid, BorderLayout.CENTER);
 
-        // 右邊：立繪 + 說明 + 確定
+        // 右邊：立繪 → 名字 → 技能名稱 → 技能說明 → 確定
         JPanel side = new JPanel(new BorderLayout(8, 8));
         side.setOpaque(false);
-        side.setPreferredSize(new Dimension(300, 0));
+        side.setPreferredSize(new Dimension(INFO_WIDTH + 40, 0));
         side.add(portrait, BorderLayout.CENTER);
-        JPanel info = new JPanel(new GridLayout(3, 1, 4, 4));
+        JPanel info = new JPanel();
         info.setOpaque(false);
-        nameLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        skillLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        info.add(nameLabel);
-        info.add(skillLabel);
+        info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
+        for (JLabel l : new JLabel[] { nameLabel, skillNameLabel, skillDescLabel }) {
+            l.setAlignmentX(Component.CENTER_ALIGNMENT);
+            info.add(l);
+            info.add(javax.swing.Box.createVerticalStrut(6));
+        }
+        confirmButton.setFont(UiStyle.LARGE);
+        confirmButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+        confirmButton.setMaximumSize(new Dimension(INFO_WIDTH, 60));
+        info.add(javax.swing.Box.createVerticalStrut(6));
         info.add(confirmButton);
         side.add(info, BorderLayout.SOUTH);
         add(side, BorderLayout.EAST);
 
         confirmButton.addActionListener(e -> confirm());
+
+        // 每 100ms 讓格子裡的小人動一格
+        new Timer(100, e -> {
+            for (Slot slot : slots) {
+                slot.tick();
+            }
+        }).start();
+    }
+
+    private static JLabel centered(Font font, Color color) {
+        JLabel l = UiStyle.label(" ", font, color);
+        l.setHorizontalAlignment(SwingConstants.CENTER);
+        return l;
     }
 
     @Override
@@ -104,15 +133,21 @@ public class CharacterSelectPanel extends JPanel implements GameModelListener {
         portrait.setCharacter(id);
         if (id == null) {
             nameLabel.setText("請選擇角色");
-            skillLabel.setText(" ");
+            skillNameLabel.setText(" ");
+            skillDescLabel.setText(" ");
         } else {
             PassiveSkill skill = CharacterFactory.create(id).getPassiveSkill();
             nameLabel.setText(CharacterFactory.displayName(id));
-            skillLabel.setText(skill.getName());
+            nameLabel.setForeground(CharacterLook.mainColor(id));
+            skillNameLabel.setText("【" + CharacterFactory.role(id) + "】被動：" + skill.getName());
+            // 用 HTML 設定寬度，文字太長會自動換行
+            skillDescLabel.setText("<html><div style='width:" + INFO_WIDTH + "px;text-align:center'>"
+                    + skill.getDescription() + "</div></html>");
+            portrait.pop();
         }
         confirmButton.setEnabled(id != null);
         for (Slot slot : slots) {
-            slot.repaint();
+            slot.onSelectionChanged();
         }
     }
 
@@ -124,38 +159,78 @@ public class CharacterSelectPanel extends JPanel implements GameModelListener {
         frame.showWaiting("已選擇 " + CharacterFactory.displayName(selectedId) + "，等待對手選角…");
     }
 
+    /** 各角色被點選時播的招牌動作。 */
+    private static Anim signatureAnim(String id) {
+        switch (id) {
+            case CharacterFactory.YUKIRIN: return Anim.DEFEND;
+            case CharacterFactory.WAKABA: return Anim.HEAL;
+            default: return Anim.ATTACK;
+        }
+    }
+
     /** 一個角色格子。id 是 null 就是「?」格。 */
     private class Slot extends JPanel {
         private final String id;
-        private final SpriteAnimator preview;
+        private final SpriteAnimator sprite;
+        private boolean hover = false;
 
         Slot(String id) {
             this.id = id;
             setLayout(new BorderLayout());
             setBackground(UiStyle.PANEL);
             if (id == null) {
-                preview = null;
+                sprite = null;
                 JLabel q = UiStyle.label("?", UiStyle.TITLE, UiStyle.TEXT_DIM);
                 q.setHorizontalAlignment(SwingConstants.CENTER);
                 add(q, BorderLayout.CENTER);
                 return;
             }
-            preview = new SpriteAnimator(id);
-            PassiveSkill skill = CharacterFactory.create(id).getPassiveSkill();
-            JLabel text = new JLabel("<html><center><b>" + CharacterFactory.displayName(id)
-                    + "</b>（" + CharacterFactory.role(id) + "）<br><font size=-1>"
-                    + skill.getName() + "：" + skill.getDescription() + "</font></center></html>");
-            text.setFont(UiStyle.SMALL);
+            sprite = new SpriteAnimator(id);
+            JLabel text = new JLabel("<html><center>" + CharacterFactory.displayName(id)
+                    + "<br><font color='#aab0cc'>" + CharacterFactory.role(id) + "</font></center></html>");
+            text.setFont(UiStyle.font(Font.BOLD, 20));
             text.setForeground(UiStyle.TEXT);
             text.setHorizontalAlignment(SwingConstants.CENTER);
-            text.setBorder(BorderFactory.createEmptyBorder(0, 4, 6, 4));
+            text.setBorder(BorderFactory.createEmptyBorder(0, 4, 8, 4));
             add(text, BorderLayout.SOUTH);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseClicked(MouseEvent e) {
                     select(Slot.this.id);
                 }
+
+                @Override
+                public void mouseEntered(MouseEvent e) {
+                    hover = true;
+                    repaint();
+                }
+
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    hover = false;
+                    repaint();
+                }
             });
+        }
+
+        void tick() {
+            if (sprite == null) {
+                return;
+            }
+            sprite.tick();
+            // 招牌動作播完就回到待機
+            if (sprite.isFinished()) {
+                sprite.play(Anim.IDLE);
+            }
+            repaint();
+        }
+
+        void onSelectionChanged() {
+            if (sprite != null && id.equals(selectedId)) {
+                sprite.play(signatureAnim(id));
+            }
+            repaint();
         }
 
         @Override
@@ -163,19 +238,36 @@ public class CharacterSelectPanel extends JPanel implements GameModelListener {
             super.paintComponent(graphics);
             Graphics2D g = (Graphics2D) graphics;
             boolean selected = id != null && id.equals(selectedId);
+            if (selected || hover) {
+                // 選中或滑鼠移上去時，底色帶一點角色色
+                Color c = CharacterLook.mainColor(id);
+                g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), selected ? 70 : 35));
+                g.fillRect(0, 0, getWidth(), getHeight());
+            }
             Color border = (id == null) ? UiStyle.BORDER
                     : selected ? UiStyle.ACCENT : CharacterLook.mainColor(id);
-            g.setColor(border);
-            int thickness = selected ? 4 : 2;
-            for (int i = 0; i < thickness; i++) {
-                g.drawRect(i, i, getWidth() - 1 - 2 * i, getHeight() - 1 - 2 * i);
+            if (hover && !selected) {
+                // 滑鼠移上去：邊框變亮並向內發光，亮度隨時間呼吸閃爍
+                double pulse = 0.65 + 0.35 * Math.sin(System.currentTimeMillis() / 150.0);
+                Color c = CharacterLook.mainColor(id).brighter();
+                for (int i = 0; i < 12; i++) {
+                    int alpha = (int) (pulse * 230 * (1 - i / 12.0));
+                    g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), alpha));
+                    g.drawRect(i, i, getWidth() - 1 - 2 * i, getHeight() - 1 - 2 * i);
+                }
+            } else {
+                g.setColor(border);
+                int thickness = selected ? 5 : 2;
+                for (int i = 0; i < thickness; i++) {
+                    g.drawRect(i, i, getWidth() - 1 - 2 * i, getHeight() - 1 - 2 * i);
+                }
             }
-            if (preview != null) {
-                // 用戰鬥 sprite 的第一格當小頭像，縮小一半顯示
-                int size = SpriteAnimator.DISPLAY_SIZE / 2;
-                Graphics2D g2 = (Graphics2D) g.create((getWidth() - size) / 2, 6, size, size);
-                g2.scale(0.5, 0.5);
-                preview.draw(g2, 0, 0, false);
+            if (sprite != null) {
+                // 戰鬥小人原尺寸 ×4 太大，這裡縮成 ×3
+                int size = SpriteAnimator.DISPLAY_SIZE * 3 / 4;
+                Graphics2D g2 = (Graphics2D) g.create((getWidth() - size) / 2, 4, size, size);
+                g2.scale(0.75, 0.75);
+                sprite.draw(g2, 0, 0, false);
                 g2.dispose();
             }
         }

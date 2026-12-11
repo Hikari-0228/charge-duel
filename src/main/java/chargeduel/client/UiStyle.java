@@ -24,10 +24,10 @@ public final class UiStyle {
     }
 
     public static final Font TITLE = font(Font.BOLD, 56);
-    public static final Font LARGE = font(Font.BOLD, 28);
-    public static final Font NORMAL = font(Font.PLAIN, 18);
-    public static final Font NORMAL_BOLD = font(Font.BOLD, 18);
-    public static final Font SMALL = font(Font.PLAIN, 14);
+    public static final Font LARGE = font(Font.BOLD, 30);
+    public static final Font NORMAL = font(Font.BOLD, 20);
+    public static final Font NORMAL_BOLD = font(Font.BOLD, 20);
+    public static final Font SMALL = font(Font.BOLD, 16);
 
     private UiStyle() {
     }
