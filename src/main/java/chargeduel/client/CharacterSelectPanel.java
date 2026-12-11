@@ -164,16 +164,10 @@ public class CharacterSelectPanel extends JPanel implements GameModelListener {
     private static String wrap(String text, JLabel label) {
         java.awt.FontMetrics fm = label.getFontMetrics(label.getFont());
         StringBuilder html = new StringBuilder("<html><center>");
-        StringBuilder line = new StringBuilder();
-        for (char ch : text.toCharArray()) {
-            if (fm.stringWidth(line.toString() + ch) > INFO_WIDTH) {
-                html.append(escape(line.toString())).append("<br>");
-                line.setLength(0);
-            }
-            line.append(ch);
+        for (String line : TextWrap.wrap(text, fm, INFO_WIDTH)) {
+            html.append(escape(line)).append("<br>");
         }
-        html.append(escape(line.toString())).append("</center></html>");
-        return html.toString();
+        return html.append("</center></html>").toString();
     }
 
     private static String escape(String s) {
@@ -292,10 +286,14 @@ public class CharacterSelectPanel extends JPanel implements GameModelListener {
                 }
             }
             if (sprite != null) {
-                // 戰鬥小人原尺寸 ×4 太大，這裡縮成 ×3
-                int size = SpriteAnimator.DISPLAY_SIZE * 3 / 4;
+                // 小人大小跟著格子縮放：最大 ×3，不能蓋到下面的名字
+                int textHeight = getComponent(0).getHeight();
+                int size = Math.min(SpriteAnimator.DISPLAY_SIZE * 3 / 4,
+                        Math.min(getWidth() - 8, getHeight() - textHeight - 8));
+                size = Math.max(size, 24);
+                double scale = size / (double) SpriteAnimator.DISPLAY_SIZE;
                 Graphics2D g2 = (Graphics2D) g.create((getWidth() - size) / 2, 4, size, size);
-                g2.scale(0.75, 0.75);
+                g2.scale(scale, scale);
                 sprite.draw(g2, 0, 0, false);
                 g2.dispose();
             }

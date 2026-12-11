@@ -16,7 +16,9 @@ import javax.swing.Timer;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.awt.GridLayout;
 
 /**
@@ -48,9 +50,9 @@ public class BattlePanel extends JPanel implements GameModelListener {
 
     private final JLabel epLabel = UiStyle.label("EP 0", UiStyle.LARGE, UiStyle.ACCENT);
     private final JButton chargeButton = UiStyle.button("蓄能！", new Color(230, 150, 30));
-    private final JButton attackButton = UiStyle.button("攻擊 Attack", new Color(200, 60, 70));
-    private final JButton defendButton = UiStyle.button("防禦 Defend", new Color(60, 110, 190));
-    private final JButton healButton = UiStyle.button("治療 Heal", new Color(60, 160, 80));
+    private final JButton attackButton = UiStyle.button("攻擊", new Color(200, 60, 70));
+    private final JButton defendButton = UiStyle.button("防禦", new Color(60, 110, 190));
+    private final JButton healButton = UiStyle.button("治療", new Color(60, 160, 80));
     private final JLabel infoLabel = UiStyle.label(" ", UiStyle.NORMAL, UiStyle.TEXT);
 
     public BattlePanel(MainFrame frame, GameModel model) {
@@ -70,39 +72,59 @@ public class BattlePanel extends JPanel implements GameModelListener {
         setControls(false, false);
     }
 
+    /**
+     * 上方：左右兩條 HP 條平分剩下的寬度，中間固定放回合數。
+     * 用 GridBagLayout 的 weightx 讓 HP 條跟著視窗變寬變窄。
+     */
     private JPanel buildTop() {
-        JPanel top = new JPanel(new BorderLayout(20, 0));
+        JPanel top = new JPanel(new GridBagLayout());
         top.setBackground(UiStyle.PANEL);
         top.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
         JPanel center = new JPanel(new GridLayout(2, 1));
         center.setOpaque(false);
-        center.setPreferredSize(new Dimension(220, 64));
-        roundLabel.setFont(UiStyle.font(java.awt.Font.BOLD, 26));
+        center.setPreferredSize(new Dimension(200, 70));
+        roundLabel.setFont(UiStyle.font(java.awt.Font.BOLD, 28));
         for (JLabel l : new JLabel[] { roundLabel, phaseLabel }) {
             l.setHorizontalAlignment(SwingConstants.CENTER);
         }
         center.add(roundLabel);
         center.add(phaseLabel);
-        top.add(myHpBar, BorderLayout.WEST);
-        top.add(center, BorderLayout.CENTER);
-        top.add(opponentHpBar, BorderLayout.EAST);
+
+        GridBagConstraints c = new GridBagConstraints();
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.gridy = 0;
+        c.weightx = 1;
+        c.gridx = 0;
+        top.add(myHpBar, c);
+        c.weightx = 0;
+        c.gridx = 1;
+        c.insets = new Insets(0, 16, 0, 16);
+        top.add(center, c);
+        c.weightx = 1;
+        c.gridx = 2;
+        c.insets = new Insets(0, 0, 0, 0);
+        top.add(opponentHpBar, c);
         return top;
     }
 
+    /**
+     * 下方：EP 和四個按鈕用 GridLayout 平均分配寬度，
+     * 視窗拉小時按鈕跟著變窄，不會被擠到畫面外。
+     */
     private JPanel buildBottom() {
         JPanel bottom = new JPanel(new BorderLayout(8, 8));
         bottom.setBackground(UiStyle.PANEL);
         bottom.setBorder(BorderFactory.createEmptyBorder(10, 16, 12, 16));
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 14, 0));
+        JPanel buttons = new JPanel(new GridLayout(1, 5, 12, 0));
         buttons.setOpaque(false);
+        buttons.setPreferredSize(new Dimension(0, 64));
         chargeButton.setFont(UiStyle.LARGE);
-        chargeButton.setPreferredSize(new Dimension(200, 64));
-        epLabel.setPreferredSize(new Dimension(120, 64));
+        epLabel.setHorizontalAlignment(SwingConstants.CENTER);
         buttons.add(epLabel);
         buttons.add(chargeButton);
         for (JButton b : new JButton[] { attackButton, defendButton, healButton }) {
-            b.setPreferredSize(new Dimension(160, 64));
+            b.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
             buttons.add(b);
         }
         bottom.add(buttons, BorderLayout.CENTER);

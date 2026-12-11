@@ -168,17 +168,7 @@ public class PortraitView extends JComponent {
 
         // 依元件寬度把整句切成幾行（先用整句算框的大小，打字時框不會一直變）
         int maxW = getWidth() - 40;
-        java.util.List<String> lines = new java.util.ArrayList<>();
-        StringBuilder cur = new StringBuilder();
-        for (char ch : speech.toCharArray()) {
-            if (fm.stringWidth(cur.toString() + ch) > maxW) {
-                lines.add(cur.toString());
-                cur.setLength(0);
-            }
-            cur.append(ch);
-        }
-        lines.add(cur.toString());
-
+        java.util.List<String> lines = chargeduel.client.TextWrap.wrap(speech, fm, maxW);
         int lineH = fm.getHeight();
         int boxW = 0;
         for (String l : lines) {
