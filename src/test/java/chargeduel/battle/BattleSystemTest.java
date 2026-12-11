@@ -61,7 +61,7 @@ class BattleSystemTest {
     }
 
     @Test
-    void 攻擊打在若葉的治療上() {
+    void 攻擊打在芽丸的治療上() {
         Character a = plain(), b = wakaba();
         prepare(a, 40, Action.ATTACK);
         prepare(b, 36, Action.HEAL);
@@ -86,7 +86,7 @@ class BattleSystemTest {
     }
 
     @Test
-    void 雪凜被一大招打中鎖血() {
+    void 雪丸被一大招打中鎖血() {
         Character a = plain(), b = yukirin();
         setHp(b, 35);
         prepare(a, 50, Action.ATTACK);

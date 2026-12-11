@@ -54,6 +54,8 @@ public class MainFrame extends JFrame implements GameModelListener {
 
         setContentPane(cards);
         pack();
+        // 視窗再小，戰鬥畫面的按鈕和角色就放不下了
+        setMinimumSize(new Dimension(900, 640));
         setLocationRelativeTo(null);
         showCard(START);
     }

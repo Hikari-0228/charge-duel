@@ -85,12 +85,12 @@ public final class PlaceholderArt {
         int x = 12 + dx;
         int y = dy;
 
-        // 長頭髮（雪凜）畫在身體後面
+        // 長頭髮（雪丸，舊版人形佔位圖）畫在身體後面
         if (CharacterFactory.YUKIRIN.equals(id)) {
             g.setColor(look.hairDark);
             g.fillRect(x + 3, y + 12, 16, 22);
         }
-        // 雙馬尾（緋月）
+        // 雙馬尾（炎丸，舊版人形佔位圖）
         if (CharacterFactory.HIZUKI.equals(id)) {
             g.setColor(look.hair);
             g.fillRect(x, y + 12, 3, 14);
@@ -118,7 +118,7 @@ public final class PlaceholderArt {
         g.fillRect(x + 13, y + 17, 2, 3);
         g.fillRect(x + 17, y + 17, 2, 3);
 
-        // 花冠（若葉）
+        // 花冠（芽丸，舊版人形佔位圖）
         if (CharacterFactory.WAKABA.equals(id)) {
             g.setColor(new Color(255, 150, 190));
             g.fillRect(x + 5, y + 5, 2, 2);

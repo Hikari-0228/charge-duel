@@ -18,7 +18,6 @@ public class ChargingState extends GameState {
 
     @Override
     public void enter(GameManager game) {
-        game.nextRound();
         startTime = game.now();
         game.broadcast(Message.phaseStart(Phase.CHARGE, game.getRound(), GameManager.CHARGE_SECONDS));
         game.startTimer(GameManager.CHARGE_SECONDS * 1000L + GameManager.GRACE_MILLIS);

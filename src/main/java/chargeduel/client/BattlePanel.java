@@ -16,7 +16,9 @@ import javax.swing.Timer;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.awt.GridLayout;
 
 /**
@@ -29,7 +31,8 @@ import java.awt.GridLayout;
  */
 public class BattlePanel extends JPanel implements GameModelListener {
 
-    private static final int READY_DELAY_MILLIS = 1500;
+    /** 入場動畫 + VS 播完再告訴伺服器準備好了。 */
+    private static final int READY_DELAY_MILLIS = 2400;
     private static final int HIT_DELAY_MILLIS = 700;
     private static final int SETTLE_DELAY_MILLIS = 1400;
 
@@ -39,15 +42,17 @@ public class BattlePanel extends JPanel implements GameModelListener {
     private final HpBar opponentHpBar = new HpBar(true);
     private final JLabel roundLabel = UiStyle.label(" ", UiStyle.NORMAL_BOLD, UiStyle.TEXT);
     private final JLabel phaseLabel = UiStyle.label(" ", UiStyle.NORMAL, UiStyle.TEXT_DIM);
-    private final CountdownLabel countdown = new CountdownLabel();
+    /** 正中央大字倒數用的計時器（只是顯示，真正的時間由伺服器控制）。 */
+    private Timer centerCountdown;
+    private int remaining;
 
     private final ArenaPanel arena = new ArenaPanel();
 
     private final JLabel epLabel = UiStyle.label("EP 0", UiStyle.LARGE, UiStyle.ACCENT);
     private final JButton chargeButton = UiStyle.button("蓄能！", new Color(230, 150, 30));
-    private final JButton attackButton = UiStyle.button("攻擊 Attack", new Color(200, 60, 70));
-    private final JButton defendButton = UiStyle.button("防禦 Defend", new Color(60, 110, 190));
-    private final JButton healButton = UiStyle.button("治療 Heal", new Color(60, 160, 80));
+    private final JButton attackButton = UiStyle.button("攻擊", new Color(200, 60, 70));
+    private final JButton defendButton = UiStyle.button("防禦", new Color(60, 110, 190));
+    private final JButton healButton = UiStyle.button("治療", new Color(60, 160, 80));
     private final JLabel infoLabel = UiStyle.label(" ", UiStyle.NORMAL, UiStyle.TEXT);
 
     public BattlePanel(MainFrame frame, GameModel model) {
@@ -67,39 +72,59 @@ public class BattlePanel extends JPanel implements GameModelListener {
         setControls(false, false);
     }
 
+    /**
+     * 上方：左右兩條 HP 條平分剩下的寬度，中間固定放回合數。
+     * 用 GridBagLayout 的 weightx 讓 HP 條跟著視窗變寬變窄。
+     */
     private JPanel buildTop() {
-        JPanel top = new JPanel(new BorderLayout(20, 0));
+        JPanel top = new JPanel(new GridBagLayout());
         top.setBackground(UiStyle.PANEL);
         top.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
-        JPanel center = new JPanel(new GridLayout(3, 1));
+        JPanel center = new JPanel(new GridLayout(2, 1));
         center.setOpaque(false);
-        center.setPreferredSize(new Dimension(220, 90));
+        center.setPreferredSize(new Dimension(200, 70));
+        roundLabel.setFont(UiStyle.font(java.awt.Font.BOLD, 28));
         for (JLabel l : new JLabel[] { roundLabel, phaseLabel }) {
             l.setHorizontalAlignment(SwingConstants.CENTER);
         }
         center.add(roundLabel);
         center.add(phaseLabel);
-        center.add(countdown);
-        top.add(myHpBar, BorderLayout.WEST);
-        top.add(center, BorderLayout.CENTER);
-        top.add(opponentHpBar, BorderLayout.EAST);
+
+        GridBagConstraints c = new GridBagConstraints();
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.gridy = 0;
+        c.weightx = 1;
+        c.gridx = 0;
+        top.add(myHpBar, c);
+        c.weightx = 0;
+        c.gridx = 1;
+        c.insets = new Insets(0, 16, 0, 16);
+        top.add(center, c);
+        c.weightx = 1;
+        c.gridx = 2;
+        c.insets = new Insets(0, 0, 0, 0);
+        top.add(opponentHpBar, c);
         return top;
     }
 
+    /**
+     * 下方：EP 和四個按鈕用 GridLayout 平均分配寬度，
+     * 視窗拉小時按鈕跟著變窄，不會被擠到畫面外。
+     */
     private JPanel buildBottom() {
         JPanel bottom = new JPanel(new BorderLayout(8, 8));
         bottom.setBackground(UiStyle.PANEL);
         bottom.setBorder(BorderFactory.createEmptyBorder(10, 16, 12, 16));
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 14, 0));
+        JPanel buttons = new JPanel(new GridLayout(1, 5, 12, 0));
         buttons.setOpaque(false);
+        buttons.setPreferredSize(new Dimension(0, 64));
         chargeButton.setFont(UiStyle.LARGE);
-        chargeButton.setPreferredSize(new Dimension(200, 64));
-        epLabel.setPreferredSize(new Dimension(120, 64));
+        epLabel.setHorizontalAlignment(SwingConstants.CENTER);
         buttons.add(epLabel);
         buttons.add(chargeButton);
         for (JButton b : new JButton[] { attackButton, defendButton, healButton }) {
-            b.setPreferredSize(new Dimension(160, 64));
+            b.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
             buttons.add(b);
         }
         bottom.add(buttons, BorderLayout.CENTER);
@@ -139,9 +164,10 @@ public class BattlePanel extends JPanel implements GameModelListener {
         myHpBar.setHp(100, CharacterFactory.MAX_HP);
         opponentHpBar.setHp(100, CharacterFactory.MAX_HP);
         arena.setCharacters(myId, oppId);
+        arena.startEntrance();
         roundLabel.setText("VS");
         phaseLabel.setText("準備開始");
-        countdown.stop();
+        stopCenterCountdown();
         epLabel.setText("EP 0");
         infoLabel.setText(" ");
         setControls(false, false);
@@ -152,18 +178,26 @@ public class BattlePanel extends JPanel implements GameModelListener {
 
     private void startPhase(GameModel model) {
         roundLabel.setText("第 " + model.getRound() + " 回合");
-        countdown.start(model.getPhaseSeconds());
-        if (model.getPhase() == Phase.CHARGE) {
-            phaseLabel.setText("蓄能！狂點按鈕");
+        int seconds = model.getPhaseSeconds();
+        if (model.getPhase() == Phase.COUNTDOWN) {
+            phaseLabel.setText("準備…");
             epLabel.setText("EP 0");
+            infoLabel.setText("倒數結束後開始狂點「蓄能！」");
+            setControls(false, false);
+            arena.playBoth(Anim.IDLE);
+            startCenterCountdown(seconds, "第 " + model.getRound() + " 回合", UiStyle.ACCENT);
+        } else if (model.getPhase() == Phase.CHARGE) {
+            phaseLabel.setText("蓄能中");
             infoLabel.setText(" ");
             setControls(true, false);
             arena.playBoth(Anim.CHARGE);
+            startCenterCountdown(seconds, "蓄能！狂點！", new Color(255, 170, 40));
         } else if (model.getPhase() == Phase.ACTION) {
             phaseLabel.setText("選擇行動");
             infoLabel.setText("EP 已鎖定：" + model.getMyEp() + "。時間到沒選會自動防禦。");
             setControls(false, true);
             arena.playBoth(Anim.IDLE);
+            startCenterCountdown(seconds, "選擇行動！", new Color(120, 200, 255));
         }
     }
 
@@ -179,7 +213,7 @@ public class BattlePanel extends JPanel implements GameModelListener {
         PlayerResult me = model.getMyResult();
         PlayerResult opp = model.getOpponentResult();
         setControls(false, false);
-        countdown.stop();
+        stopCenterCountdown();
         phaseLabel.setText("結算");
 
         infoLabel.setText("<html><center>你：" + Texts.action(me.getAction()) + "（EP " + me.getEp() + "）"
@@ -188,9 +222,11 @@ public class BattlePanel extends JPanel implements GameModelListener {
                 + "　｜　對手受到 " + opp.getDamageTaken() + " 傷害、回復 " + opp.getHeal()
                 + "</center></html>");
 
-        // 1. 雙方同時播自己的行動動畫
+        // 1. 雙方同時播自己的行動動畫，頭上跳出大字
         arena.play(true, animOf(me.getAction()));
         arena.play(false, animOf(opp.getAction()));
+        arena.showActions(Texts.action(me.getAction()) + "！", actionColor(me.getAction()),
+                Texts.action(opp.getAction()) + "！", actionColor(opp.getAction()));
         if (me.isAttackBoosted()) arena.addText(true, "背水一戰！", UiStyle.ACCENT);
         if (opp.isAttackBoosted()) arena.addText(false, "背水一戰！", UiStyle.ACCENT);
 
@@ -198,6 +234,9 @@ public class BattlePanel extends JPanel implements GameModelListener {
         later(HIT_DELAY_MILLIS, () -> {
             showHit(true, me);
             showHit(false, opp);
+            if (me.getDamageTaken() > 0 || opp.getDamageTaken() > 0) {
+                arena.shake();
+            }
             myHpBar.setHp(model.getMyHp(), CharacterFactory.MAX_HP);
             opponentHpBar.setHp(model.getOpponentHp(), CharacterFactory.MAX_HP);
         });
@@ -206,6 +245,9 @@ public class BattlePanel extends JPanel implements GameModelListener {
         later(SETTLE_DELAY_MILLIS, () -> {
             arena.play(true, me.isAlive() ? Anim.IDLE : Anim.DEAD);
             arena.play(false, opp.isAlive() ? Anim.IDLE : Anim.DEAD);
+            if (!me.isAlive() || !opp.isAlive()) {
+                arena.setCenter("K.O.", "", UiStyle.DAMAGE);
+            }
         });
     }
 
@@ -220,6 +262,40 @@ public class BattlePanel extends JPanel implements GameModelListener {
         if (r.getHeal() > 0 && r.isAlive()) {
             arena.addText(leftSide, "+" + r.getHeal(), UiStyle.HEAL);
         }
+    }
+
+    private static Color actionColor(Action action) {
+        switch (action) {
+            case ATTACK: return new Color(255, 90, 90);
+            case HEAL: return new Color(110, 230, 120);
+            default: return new Color(110, 170, 255);
+        }
+    }
+
+    // ===== 正中央大字倒數 =====
+
+    /** 從 seconds 開始每秒減 1，顯示在舞台正中央；數到 0 就收起來。 */
+    private void startCenterCountdown(int seconds, String subtitle, Color color) {
+        stopCenterCountdown();
+        remaining = seconds;
+        arena.setCenter(String.valueOf(remaining), subtitle, color);
+        centerCountdown = new Timer(1000, e -> {
+            remaining--;
+            if (remaining <= 0) {
+                stopCenterCountdown();
+            } else {
+                arena.setCenter(String.valueOf(remaining), subtitle, color);
+            }
+        });
+        centerCountdown.start();
+    }
+
+    private void stopCenterCountdown() {
+        if (centerCountdown != null) {
+            centerCountdown.stop();
+            centerCountdown = null;
+        }
+        arena.clearCenter();
     }
 
     private static Anim animOf(Action action) {

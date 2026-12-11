@@ -81,6 +81,8 @@ class GameManagerTest {
         game.handleMessage(1, Message.selectCharacter(id2));
         game.handleMessage(0, Message.ready());
         game.handleMessage(1, Message.ready());
+        assertTrue(game.getState() instanceof RoundStartState);
+        game.timeout();                       // 回合前倒數結束
     }
 
     private void click(int player, int times) {
@@ -103,6 +105,9 @@ class GameManagerTest {
         }
         assertTrue(game.getState() instanceof ResolvingState);
         game.timeout();                       // 動畫時間到
+        if (game.getState() instanceof RoundStartState) {
+            game.timeout();                   // 下一回合的倒數結束
+        }
     }
 
     @Test
@@ -144,6 +149,23 @@ class GameManagerTest {
         game.timeout();
         assertNotNull(game.getCharacter(1));
         assertNotNull(p2.lastOfType(MessageType.MATCH_START).characterId);
+    }
+
+    @Test
+    void 回合前倒數時點擊不算() {
+        game.handleMessage(0, Message.joinRoom("小明"));
+        game.handleMessage(1, Message.joinRoom("小華"));
+        game.handleMessage(0, Message.selectCharacter("hizuki"));
+        game.handleMessage(1, Message.selectCharacter("yukirin"));
+        game.handleMessage(0, Message.ready());
+        game.handleMessage(1, Message.ready());
+        assertEquals(Phase.COUNTDOWN, p1.last().phase);
+        assertEquals(1, p1.last().round);
+        click(0, 10);
+        assertNull(p1.lastOfType(MessageType.EP_UPDATE));
+        game.timeout();
+        assertTrue(game.getState() instanceof ChargingState);
+        assertEquals(Phase.CHARGE, p1.last().phase);
     }
 
     @Test

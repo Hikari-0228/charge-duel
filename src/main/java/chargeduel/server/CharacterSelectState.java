@@ -9,7 +9,7 @@ import java.util.Random;
 
 /**
  * 選角：30 秒內雙方各選一個角色（可以選同一個），逾時隨機。
- * 雙方都選好 → 送 MATCH_START → 等雙方 READY → 進入第一回合蓄能。
+ * 雙方都選好 → 送 MATCH_START → 等雙方 READY → 進入第一回合。
  */
 public class CharacterSelectState extends GameState {
 
@@ -39,7 +39,7 @@ public class CharacterSelectState extends GameState {
         } else if (message.type == MessageType.READY && matchStarted) {
             ready[player] = true;
             if (ready[0] && ready[1]) {
-                game.changeState(new ChargingState());
+                game.changeState(new RoundStartState());
             }
         }
     }
@@ -57,7 +57,7 @@ public class CharacterSelectState extends GameState {
             startMatch(game);
         } else {
             // 有人一直沒送 READY：不等了，直接開始
-            game.changeState(new ChargingState());
+            game.changeState(new RoundStartState());
         }
     }
 
