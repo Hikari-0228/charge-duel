@@ -10,23 +10,35 @@ Java Swing 畫面、TCP Socket 連線、伺服器權威（計時、EP、戰鬥�
 
 ## 怎麼玩
 
-需要 JDK 17 以上、Maven 3.8 以上（IntelliJ IDEA 內建的 Maven 也可以）。
+只需要安裝 **JDK 17 以上**（Windows：`winget install EclipseAdoptium.Temurin.21.JDK`）。
+不用另外裝 Maven：第一次執行腳本時會透過 Maven Wrapper 自動下載並編譯。
+
+| 想做什麼 | Windows（雙擊） | Linux / macOS |
+|---|---|---|
+| 同一台電腦測試（伺服器 + 兩個視窗） | `start-local.bat` | `./start-local.sh` |
+| 只開伺服器 | `start-server.bat` | `./start-server.sh` |
+| 只開一個遊戲視窗 | `start-client.bat` | `./start-client.sh` |
+| 改過程式碼後重新編譯 | `build.bat` | `./build.sh` |
+
+- 同一台電腦測試：遊戲視窗的伺服器 IP 填 `127.0.0.1`。
+- 兩台電腦：一台執行 `start-server`，視窗會列出這台的 IP；另一台執行 `start-client`，填那個 IP。第一次開伺服器時 Windows 防火牆會詢問，要按「允許」。
+- 想換 port：`start-server.bat 6000`（或 `./start-server.sh 6000`），遊戲視窗 IP 欄填 `127.0.0.1:6000`。
+- 腳本只在找不到 `target/charge-duel.jar` 時才編譯；改過程式碼要先執行 `build`。
+
+也可以手動執行：
 
 ```bash
-mvn package                               # 編譯、跑測試、產生 target/charge-duel.jar
-java -jar target/charge-duel.jar server   # 開伺服器（port 5000）
-java -jar target/charge-duel.jar          # 開遊戲視窗，開兩個就能對打
+./mvnw package                            # Windows 用 mvnw.cmd package
+java -jar target/charge-duel.jar server   # 開伺服器
+java -jar target/charge-duel.jar          # 開遊戲視窗
 ```
 
-- 同一台電腦測試：伺服器 IP 填 `127.0.0.1`。
-- 兩台電腦：其中一台開伺服器，另一台填那台的 IP（Windows 用 `ipconfig` 查）。第一次開伺服器時 Windows 防火牆會問，要按「允許」。
-- 想換 port：`java -jar target/charge-duel.jar server 6000`，Client 的 IP 欄填 `127.0.0.1:6000`。
-- 在 IntelliJ 裡也可以直接執行 `chargeduel.server.GameServer` 和 `chargeduel.client.ClientMain` 的 main。
+在 IntelliJ / VS Code 裡也可以直接執行 `chargeduel.server.GameServer` 和 `chargeduel.client.ClientMain` 的 main。
 
 ## 只跑測試
 
 ```bash
-mvn test
+./mvnw test        # Windows 用 mvnw.cmd test
 ```
 
 ## 美術素材
