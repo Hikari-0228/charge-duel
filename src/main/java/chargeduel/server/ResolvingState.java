@@ -6,7 +6,7 @@ import chargeduel.net.Message;
 
 /**
  * 結算：叫 BattleSystem 算、叫 Character 套用、把結果送給雙方。
- * 等 3 秒讓 Client 播動畫，再決定進下一回合（RoundStartState）還是結束。
+ * 等 4.5 秒讓 Client 播動畫（EP 特寫 + 行動揭曉），再決定進下一回合（RoundStartState）還是結束。
  */
 public class ResolvingState extends GameState {
 

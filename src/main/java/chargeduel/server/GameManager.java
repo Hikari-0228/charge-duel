@@ -32,7 +32,7 @@ public class GameManager {
     /** 網路有延遲，計時多等一下，避免最後一下點擊被吃掉。 */
     public static final int GRACE_MILLIS = 300;
     /** 公布結果後等多久進下一回合（讓 Client 播動畫）。 */
-    public static final int RESULT_DELAY_MILLIS = 3000;
+    public static final int RESULT_DELAY_MILLIS = 4500;
     /** 選好角色後最多等 READY 多久。 */
     public static final int READY_TIMEOUT_MILLIS = 10000;
 
