@@ -33,8 +33,10 @@ public class BattlePanel extends JPanel implements GameModelListener {
 
     /** 入場動畫 + VS 播完再告訴伺服器準備好了。 */
     private static final int READY_DELAY_MILLIS = 2400;
-    private static final int HIT_DELAY_MILLIS = 700;
-    private static final int SETTLE_DELAY_MILLIS = 1400;
+    /** 結算動畫：先播 EP 比拼特寫，再揭曉行動。 */
+    private static final int REVEAL_DELAY_MILLIS = ArenaPanel.CUTIN_MILLIS;
+    private static final int HIT_DELAY_MILLIS = REVEAL_DELAY_MILLIS + 700;
+    private static final int SETTLE_DELAY_MILLIS = REVEAL_DELAY_MILLIS + 1400;
 
     private final MainFrame frame;
 
@@ -48,7 +50,6 @@ public class BattlePanel extends JPanel implements GameModelListener {
 
     private final ArenaPanel arena = new ArenaPanel();
 
-    private final JLabel epLabel = UiStyle.label("EP 0", UiStyle.LARGE, UiStyle.ACCENT);
     private final JButton chargeButton = UiStyle.button("蓄能！", new Color(230, 150, 30));
     private final JButton attackButton = UiStyle.button("攻擊", new Color(200, 60, 70));
     private final JButton defendButton = UiStyle.button("防禦", new Color(60, 110, 190));
@@ -116,12 +117,10 @@ public class BattlePanel extends JPanel implements GameModelListener {
         bottom.setBackground(UiStyle.PANEL);
         bottom.setBorder(BorderFactory.createEmptyBorder(10, 16, 12, 16));
 
-        JPanel buttons = new JPanel(new GridLayout(1, 5, 12, 0));
+        JPanel buttons = new JPanel(new GridLayout(1, 4, 12, 0));
         buttons.setOpaque(false);
         buttons.setPreferredSize(new Dimension(0, 64));
         chargeButton.setFont(UiStyle.LARGE);
-        epLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        buttons.add(epLabel);
         buttons.add(chargeButton);
         for (JButton b : new JButton[] { attackButton, defendButton, healButton }) {
             b.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
@@ -146,7 +145,7 @@ public class BattlePanel extends JPanel implements GameModelListener {
                 startPhase(model);
                 break;
             case EP_UPDATED:
-                epLabel.setText("EP " + model.getMyEp());
+                arena.setEpText("EP " + model.getMyEp(), "EP ???");
                 break;
             case ROUND_RESULT:
                 showRoundResult(model);
@@ -168,7 +167,6 @@ public class BattlePanel extends JPanel implements GameModelListener {
         roundLabel.setText("VS");
         phaseLabel.setText("準備開始");
         stopCenterCountdown();
-        epLabel.setText("EP 0");
         infoLabel.setText(" ");
         setControls(false, false);
 
@@ -181,7 +179,7 @@ public class BattlePanel extends JPanel implements GameModelListener {
         int seconds = model.getPhaseSeconds();
         if (model.getPhase() == Phase.COUNTDOWN) {
             phaseLabel.setText("準備…");
-            epLabel.setText("EP 0");
+            arena.setEpText(null, null);
             infoLabel.setText("倒數結束後開始狂點「蓄能！」");
             setControls(false, false);
             arena.playBoth(Anim.IDLE);
@@ -189,12 +187,13 @@ public class BattlePanel extends JPanel implements GameModelListener {
         } else if (model.getPhase() == Phase.CHARGE) {
             phaseLabel.setText("蓄能中");
             infoLabel.setText(" ");
+            arena.setEpText("EP 0", "EP ???");
             setControls(true, false);
             arena.playBoth(Anim.CHARGE);
             startCenterCountdown(seconds, "蓄能！狂點！", new Color(255, 170, 40));
         } else if (model.getPhase() == Phase.ACTION) {
             phaseLabel.setText("選擇行動");
-            infoLabel.setText("EP 已鎖定：" + model.getMyEp() + "。時間到沒選會自動防禦。");
+            infoLabel.setText("EP 已鎖定！時間到沒選會自動防禦。");
             setControls(false, true);
             arena.playBoth(Anim.IDLE);
             startCenterCountdown(seconds, "選擇行動！", new Color(120, 200, 255));
@@ -216,19 +215,35 @@ public class BattlePanel extends JPanel implements GameModelListener {
         stopCenterCountdown();
         phaseLabel.setText("結算");
 
-        infoLabel.setText("<html><center>你：" + Texts.action(me.getAction()) + "（EP " + me.getEp() + "）"
-                + "　VS　對手：" + Texts.action(opp.getAction()) + "（EP " + opp.getEp() + "）<br>"
-                + "你受到 " + me.getDamageTaken() + " 傷害、回復 " + me.getHeal()
-                + "　｜　對手受到 " + opp.getDamageTaken() + " 傷害、回復 " + opp.getHeal()
-                + "</center></html>");
+infoLabel.setText(" ");
+
+        // 0. EP 比拼特寫：EP 高的一方放大登場；頭上同時顯示雙方 EP
+        arena.setEpText("EP " + me.getEp(), "EP " + opp.getEp());
+        arena.showEpCutIn(me.getEp(), opp.getEp());
 
         // 1. 雙方同時播自己的行動動畫，頭上跳出大字
-        arena.play(true, animOf(me.getAction()));
-        arena.play(false, animOf(opp.getAction()));
-        arena.showActions(Texts.action(me.getAction()) + "！", actionColor(me.getAction()),
-                Texts.action(opp.getAction()) + "！", actionColor(opp.getAction()));
-        if (me.isAttackBoosted()) arena.addText(true, "背水一戰！", UiStyle.ACCENT);
-        if (opp.isAttackBoosted()) arena.addText(false, "背水一戰！", UiStyle.ACCENT);
+        later(REVEAL_DELAY_MILLIS, () -> {
+            arena.setEpText(null, null);
+            infoLabel.setText("<html><center>你：" + Texts.action(me.getAction()) + "（EP " + me.getEp() + "）"
+                    + "　VS　對手：" + Texts.action(opp.getAction()) + "（EP " + opp.getEp() + "）<br>"
+                    + "你受到 " + me.getDamageTaken() + " 傷害、回復 " + me.getHeal()
+                    + "　｜　對手受到 " + opp.getDamageTaken() + " 傷害、回復 " + opp.getHeal()
+                    + "</center></html>");
+            // 攻擊的一方衝過去（先跑步姿勢，到了才揮武器），沒攻擊的一方後退並做自己的動作
+            boolean meAttacks = me.getAction() == Action.ATTACK;
+            boolean oppAttacks = opp.getAction() == Action.ATTACK;
+            arena.startMoves(meAttacks, oppAttacks);
+            arena.play(true, meAttacks ? Anim.CHARGE : animOf(me.getAction()));
+            arena.play(false, oppAttacks ? Anim.CHARGE : animOf(opp.getAction()));
+            later(ArenaPanel.DASH_ARRIVE, () -> {
+                if (meAttacks) arena.play(true, Anim.ATTACK);
+                if (oppAttacks) arena.play(false, Anim.ATTACK);
+            });
+            arena.showActions(Texts.action(me.getAction()) + "！", actionColor(me.getAction()),
+                    Texts.action(opp.getAction()) + "！", actionColor(opp.getAction()));
+            if (me.isAttackBoosted()) arena.addText(true, "背水一戰！", UiStyle.ACCENT);
+            if (opp.isAttackBoosted()) arena.addText(false, "背水一戰！", UiStyle.ACCENT);
+        });
 
         // 2. 受傷的一方播 Hurt、飄數字、更新 HP 條
         later(HIT_DELAY_MILLIS, () -> {

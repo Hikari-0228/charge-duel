@@ -93,7 +93,7 @@ chargeduel/
 4. 玩家按行動 → `SUBMIT_ACTION`。雙方都選好或時間到（沒選的當 Defend）→ `ResolvingState`。
 5. `BattleSystem.resolve()` 算出 `RoundResult` → 兩個 `Character.applyResult()` 改 HP → 廣播 `ROUND_RESULT`。
 6. Client 的 `GameModel` 收到後通知 `BattlePanel`，播動畫、更新 HP 條。
-7. 3 秒後伺服器判斷勝負：結束就 `GAME_OVER`，否則回到第 1 步。
+7. 4.5 秒後（Client 播完 EP 比拼特寫和行動揭曉動畫）伺服器判斷勝負：結束就 `GAME_OVER`，否則回到第 1 步。
 
 畫面特效（入場滑入 + VS、正中央大字倒數、揭曉行動大字、受擊震動、飄字）都在 `ArenaPanel`，只負責表演伺服器送來的結果。
 
