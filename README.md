@@ -19,11 +19,13 @@ Java Swing 畫面、TCP Socket 連線、伺服器權威（計時、EP、戰鬥�
 | 只開伺服器 | `start-server.bat` | `./start-server.sh` |
 | 只開一個遊戲視窗 | `start-client.bat` | `./start-client.sh` |
 | 改過程式碼後重新編譯 | `build.bat` | `./build.sh` |
+| 從 GitHub 抓最新版並編譯 | `update.bat` | `./update.sh` |
 
 - 同一台電腦測試：遊戲視窗的伺服器 IP 填 `127.0.0.1`。
 - 兩台電腦：一台執行 `start-server`，視窗會列出這台的 IP；另一台執行 `start-client`，填那個 IP。第一次開伺服器時 Windows 防火牆會詢問，要按「允許」。
 - 想換 port：`start-server.bat 6000`（或 `./start-server.sh 6000`），遊戲視窗 IP 欄填 `127.0.0.1:6000`。
-- 腳本只在找不到 `target/charge-duel.jar` 時才編譯；改過程式碼要先執行 `build`。
+- 啟動腳本會檢查 `src/`、`pom.xml` 有沒有比 `target/charge-duel.jar` 新，有的話自動重新編譯，所以 `git pull` 或改過程式碼後直接執行 `start-*` 就是最新版。
+- `update` 需要用 `git clone` 下載的資料夾（下載 ZIP 的話請重新下載 ZIP）。
 
 也可以手動執行：
 
