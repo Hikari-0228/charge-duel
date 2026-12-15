@@ -146,6 +146,7 @@ public class BattlePanel extends JPanel implements GameModelListener {
                 break;
             case EP_UPDATED:
                 arena.setEpText("EP " + model.getMyEp(), "EP ???");
+                arena.setLeftGrowth(model.getMyEp());
                 break;
             case ROUND_RESULT:
                 showRoundResult(model);
@@ -180,6 +181,7 @@ public class BattlePanel extends JPanel implements GameModelListener {
         if (model.getPhase() == Phase.COUNTDOWN) {
             phaseLabel.setText("準備…");
             arena.setEpText(null, null);
+            arena.resetGrowth();
             infoLabel.setText("倒數結束後開始狂點「蓄能！」");
             setControls(false, false);
             arena.playBoth(Anim.IDLE);
@@ -224,6 +226,7 @@ infoLabel.setText(" ");
         // 1. 雙方同時播自己的行動動畫，頭上跳出大字
         later(REVEAL_DELAY_MILLIS, () -> {
             arena.setEpText(null, null);
+            arena.resetGrowth();
             infoLabel.setText("<html><center>你：" + Texts.action(me.getAction()) + "（EP " + me.getEp() + "）"
                     + "　VS　對手：" + Texts.action(opp.getAction()) + "（EP " + opp.getEp() + "）<br>"
                     + "你受到 " + me.getDamageTaken() + " 傷害、回復 " + me.getHeal()

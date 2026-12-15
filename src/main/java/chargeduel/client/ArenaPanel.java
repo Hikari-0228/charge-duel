@@ -50,6 +50,18 @@ public class ArenaPanel extends JPanel {
     private String rightEpText;
     private long leftEpBump = 0;
 
+    // 蓄能變大：只有自己（左邊）會變大，對手看不到你的大小，你也看不到對手的
+    /** 每幾點 EP 升一級（升級時會彈一下並飄字）。 */
+    public static final int GROW_STEP = 10;
+    /** EP 到這個值時長到最大（5 秒大約能點 40~50 下）。 */
+    public static final int GROW_FULL_EP = 50;
+    /** 最大時是原本的幾倍。 */
+    public static final double GROW_MAX_SCALE = 1.7;
+    private double growTarget = 1.0;
+    private double growScale = 1.0;
+    private int growLevel = 0;
+    private long growPop = 0;
+
     // EP 比拼特寫（斜線切入），cutLeftWins：TRUE 左邊高、FALSE 右邊高、null 平手
     public static final int CUTIN_MILLIS = 1500;
     private long cutStart = -1;
@@ -112,6 +124,8 @@ public class ArenaPanel extends JPanel {
                 if (right != null) right.tick();
             }
             texts.removeIf(t -> now - t.start > FLOAT_MILLIS);
+            // 大小慢慢追上目標，看起來是「長大」而不是瞬間跳
+            growScale += (growTarget - growScale) * 0.25;
             repaint();
         }).start();
     }
@@ -130,6 +144,9 @@ public class ArenaPanel extends JPanel {
         actionStart = -1;
         moveStart[0] = -1;
         moveStart[1] = -1;
+        growTarget = 1.0;
+        growScale = 1.0;
+        growLevel = 0;
         clearCenter();
     }
 
@@ -235,6 +252,27 @@ public class ArenaPanel extends JPanel {
         return (int) (-amount * 36);
     }
 
+    /**
+     * 依自己的 EP 設定角色大小：EP 0 是原本大小，EP 50 是 1.7 倍，中間平滑變大。
+     * 每過 10 點會彈一下並飄出「力量 UP！」。
+     */
+    public void setLeftGrowth(int ep) {
+        double ratio = Math.min(ep, GROW_FULL_EP) / (double) GROW_FULL_EP;
+        growTarget = 1 + (GROW_MAX_SCALE - 1) * ratio;
+        int level = Math.min(ep, GROW_FULL_EP) / GROW_STEP;
+        if (level > growLevel) {
+            growPop = System.currentTimeMillis();
+            addText(true, "力量 UP！", UiStyle.ACCENT);
+        }
+        growLevel = level;
+    }
+
+    /** 回到原本大小（結算揭曉、新回合開始時）。 */
+    public void resetGrowth() {
+        growTarget = 1.0;
+        growLevel = 0;
+    }
+
     /** 受擊震動。 */
     public void shake() {
         shakeStart = System.currentTimeMillis();
@@ -292,13 +330,23 @@ public class ArenaPanel extends JPanel {
         int gap = rightX - leftX - (int) (size * 0.6);
         int leftMove = moveOffset(0, now, gap);
         int rightMove = moveOffset(1, now, gap);
-        if (left != null) left.draw(g, leftX - slide + leftMove, y, false);
+        // 自己的角色以腳底中心為基準放大（升級瞬間多彈一下）
+        double pop = Math.max(0, 1 - (now - growPop) / 220.0) * 0.12;
+        double leftScale = growScale + pop;
+        int leftTop = y + size - (int) (size * leftScale);
+        if (left != null) {
+            Graphics2D lg = (Graphics2D) g.create();
+            lg.translate(leftX - slide + leftMove + size / 2.0, y + size);
+            lg.scale(leftScale, leftScale);
+            left.draw(lg, -size / 2, -size, false);
+            lg.dispose();
+        }
         if (right != null) right.draw(g, rightX + slide - rightMove, y, true);
 
         // 角色頭上的 EP 大字
         Font epFont = UiStyle.font(Font.BOLD, 46);
         double bump = Math.max(0, 1 - (now - leftEpBump) / 150.0);
-        drawOutlined(g, leftEpText, epFont, UiStyle.ACCENT, leftX - slide + size / 2, y - 40, 1 + 0.25 * bump, 1.0);
+        drawOutlined(g, leftEpText, epFont, UiStyle.ACCENT, leftX - slide + size / 2, leftTop - 40, 1 + 0.25 * bump, 1.0);
         drawOutlined(g, rightEpText, epFont, UiStyle.TEXT_DIM, rightX + slide + size / 2, y - 40, 1.0, 1.0);
 
         // 傷害 / 治療飄字
