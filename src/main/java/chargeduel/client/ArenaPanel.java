@@ -72,6 +72,17 @@ public class ArenaPanel extends JPanel {
     private long actionStart = -1;
 
     private long shakeStart = -1;
+
+    // 揭曉行動時的走位：[0] 左、[1] 右
+    /** 衝過去 → 停在對手面前揮武器 → 跑回來，各段的時間點（毫秒）。 */
+    public static final int DASH_ARRIVE = 250;
+    private static final int DASH_LEAVE = 850;
+    private static final int DASH_END = 1150;
+    private final long[] moveStart = { -1, -1 };
+    /** true：衝向對手攻擊；false：稍微往後退。 */
+    private final boolean[] moveIsDash = new boolean[2];
+    /** 雙方都攻擊時，兩邊各衝到中間對撞。 */
+    private boolean bothDash = false;
     private final Random random = new Random();
     private final List<FloatingText> texts = new ArrayList<>();
 
@@ -117,6 +128,8 @@ public class ArenaPanel extends JPanel {
         cutStart = -1;
         texts.clear();
         actionStart = -1;
+        moveStart[0] = -1;
+        moveStart[1] = -1;
         clearCenter();
     }
 
@@ -178,6 +191,50 @@ public class ArenaPanel extends JPanel {
         playBoth(Anim.CHARGE);
     }
 
+    /**
+     * 揭曉行動時的走位。攻擊的一方衝到對手面前，沒攻擊的一方稍微後退。
+     * 只負責位置，動作動畫（ATTACK 等）由 BattlePanel 另外播放。
+     */
+    public void startMoves(boolean leftAttacks, boolean rightAttacks) {
+        long now = System.currentTimeMillis();
+        moveStart[0] = now;
+        moveStart[1] = now;
+        moveIsDash[0] = leftAttacks;
+        moveIsDash[1] = rightAttacks;
+        bothDash = leftAttacks && rightAttacks;
+    }
+
+    /**
+     * 算出某一邊目前往「對手方向」移動了多少像素（負數代表往後退）。
+     * 衝刺：0~250ms 加速衝過去，停到 850ms，再用 300ms 跑回來。
+     * 後退：150ms 退後，同樣在 850ms 開始回到原位。
+     */
+    private int moveOffset(int side, long now, int gap) {
+        if (moveStart[side] < 0) {
+            return 0;
+        }
+        long t = now - moveStart[side];
+        if (t >= DASH_END) {
+            return 0;
+        }
+        double amount;
+        int arrive = moveIsDash[side] ? DASH_ARRIVE : 150;
+        if (t < arrive) {
+            double p = t / (double) arrive;
+            amount = 1 - (1 - p) * (1 - p);          // 先快後慢
+        } else if (t < DASH_LEAVE) {
+            amount = 1;
+        } else {
+            double p = (t - DASH_LEAVE) / (double) (DASH_END - DASH_LEAVE);
+            amount = 1 - p * p;
+        }
+        if (moveIsDash[side]) {
+            int distance = bothDash ? gap / 2 : gap;  // 雙方都攻擊就在中間撞上
+            return (int) (amount * distance);
+        }
+        return (int) (-amount * 36);
+    }
+
     /** 受擊震動。 */
     public void shake() {
         shakeStart = System.currentTimeMillis();
@@ -231,8 +288,12 @@ public class ArenaPanel extends JPanel {
             double eased = 1 - Math.pow(1 - p, 3);
             slide = (int) ((1 - eased) * (w / 2.0));
         }
-        if (left != null) left.draw(g, leftX - slide, y, false);
-        if (right != null) right.draw(g, rightX + slide, y, true);
+        // 走位：衝到距離對手大約半個角色寬的地方
+        int gap = rightX - leftX - (int) (size * 0.6);
+        int leftMove = moveOffset(0, now, gap);
+        int rightMove = moveOffset(1, now, gap);
+        if (left != null) left.draw(g, leftX - slide + leftMove, y, false);
+        if (right != null) right.draw(g, rightX + slide - rightMove, y, true);
 
         // 角色頭上的 EP 大字
         Font epFont = UiStyle.font(Font.BOLD, 46);

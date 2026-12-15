@@ -229,8 +229,16 @@ infoLabel.setText(" ");
                     + "你受到 " + me.getDamageTaken() + " 傷害、回復 " + me.getHeal()
                     + "　｜　對手受到 " + opp.getDamageTaken() + " 傷害、回復 " + opp.getHeal()
                     + "</center></html>");
-            arena.play(true, animOf(me.getAction()));
-            arena.play(false, animOf(opp.getAction()));
+            // 攻擊的一方衝過去（先跑步姿勢，到了才揮武器），沒攻擊的一方後退並做自己的動作
+            boolean meAttacks = me.getAction() == Action.ATTACK;
+            boolean oppAttacks = opp.getAction() == Action.ATTACK;
+            arena.startMoves(meAttacks, oppAttacks);
+            arena.play(true, meAttacks ? Anim.CHARGE : animOf(me.getAction()));
+            arena.play(false, oppAttacks ? Anim.CHARGE : animOf(opp.getAction()));
+            later(ArenaPanel.DASH_ARRIVE, () -> {
+                if (meAttacks) arena.play(true, Anim.ATTACK);
+                if (oppAttacks) arena.play(false, Anim.ATTACK);
+            });
             arena.showActions(Texts.action(me.getAction()) + "！", actionColor(me.getAction()),
                     Texts.action(opp.getAction()) + "！", actionColor(opp.getAction()));
             if (me.isAttackBoosted()) arena.addText(true, "背水一戰！", UiStyle.ACCENT);
