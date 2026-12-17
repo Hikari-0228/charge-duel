@@ -18,7 +18,7 @@ public class CountdownLabel extends JLabel {
         setHorizontalAlignment(SwingConstants.CENTER);
         timer = new Timer(1000, e -> {
             remaining = Math.max(0, remaining - 1);
-            setText(String.valueOf(remaining));
+            setText(format(remaining));
             if (remaining == 0) {
                 ((Timer) e.getSource()).stop();
             }
@@ -27,8 +27,16 @@ public class CountdownLabel extends JLabel {
 
     public void start(int seconds) {
         remaining = seconds;
-        setText(String.valueOf(seconds));
+        setText(format(seconds));
         timer.restart();
+    }
+
+    /** 60 秒以上顯示成「分:秒」（例如 4:59），以下只顯示秒數。 */
+    static String format(int seconds) {
+        if (seconds < 60) {
+            return String.valueOf(seconds);
+        }
+        return String.format("%d:%02d", seconds / 60, seconds % 60);
     }
 
     public void stop() {

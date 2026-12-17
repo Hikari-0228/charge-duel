@@ -4,7 +4,7 @@ package chargeduel.client;
 public enum ModelEvent {
     /** 已連上伺服器，等對手 */
     CONNECTED,
-    /** 開始選角（30 秒） */
+    /** 開始選角（5 分鐘） */
     SELECT_STARTED,
     /** 雙方角色確定 */
     MATCH_STARTED,
