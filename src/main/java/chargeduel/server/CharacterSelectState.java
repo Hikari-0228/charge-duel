@@ -8,7 +8,7 @@ import chargeduel.net.Phase;
 import java.util.Random;
 
 /**
- * 選角：30 秒內雙方各選一個角色（可以選同一個），逾時隨機。
+ * 選角：5 分鐘內雙方各選一個角色（可以選同一個），逾時隨機。
  * 雙方都選好 → 送 MATCH_START → 等雙方 READY → 進入第一回合。
  */
 public class CharacterSelectState extends GameState {

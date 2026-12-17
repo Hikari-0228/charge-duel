@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit;
 public class GameManager {
 
     // ===== 規則常數（規格書第二章）=====
-    public static final int SELECT_SECONDS = 30;
+    public static final int SELECT_SECONDS = 300;  // 5 分鐘，方便 demo 時講解
     /** 每回合開始前的倒數秒數。 */
     public static final int ROUND_COUNTDOWN_SECONDS = 3;
     public static final int CHARGE_SECONDS = 5;
